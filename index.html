@@ -192,6 +192,11 @@ footer{color:var(--muted);font-size:.8rem;text-align:center;margin:18px 0 28px}
   </section>
 
 <section id="tab-prod" class="hidden">
+  <div class="card"><h2>Liste</h2><input type="text" id="pListSearch" placeholder="Chercher un produit (ex : سدر، زيت...)" autocomplete="off" style="width:100%;margin-bottom:8px"><div class="row" style="margin:0 0 8px"><div class="field"><label for="pSort">Trier par</label><select id="pSort"><option value="default">Ordre d'ajout</option><option value="margin_desc">Marge : la plus haute</option><option value="margin_asc">Marge : la plus basse</option><option value="qty_desc">Quantité : la plus grande</option><option value="qty_asc">Quantité : la plus petite</option><option value="old">Dernier mouvement : le plus ancien</option></select></div>
+      <div class="field"><label for="pFilter">Afficher</label><select id="pFilter"><option value="all">Tous</option><option value="needed">المطلوبة (تحت الحد الأدنى)</option><option value="out">Rupture (stock 0)</option><option value="nomargin">Sans marge définie</option><option value="noprice">Sans prix de vente</option><option value="kg">Au poids (kg)</option><option value="unit">À l'unité</option></select></div></div>
+    <div class="meta" id="pListCount" style="margin-bottom:6px"></div><div class="row" style="margin:0 0 8px"><button class="ghost small" id="pGenAll">Générer les codes manquants</button></div>
+    <div id="prodList"></div></div>
+
   <div class="card">
     <h2 id="pTitle">Ajouter un produit</h2>
     <input type="hidden" id="pId">
@@ -236,10 +241,7 @@ footer{color:var(--muted);font-size:.8rem;text-align:center;margin:18px 0 28px}
     <h2>Tous les produits</h2>
     <div id="dashList"></div>
   </div>
-  <div class="card"><h2>Liste</h2><input type="text" id="pListSearch" placeholder="Chercher un produit (ex : سدر، زيت...)" autocomplete="off" style="width:100%;margin-bottom:8px"><div class="row" style="margin:0 0 8px"><div class="field"><label for="pSort">Trier par</label><select id="pSort"><option value="default">Ordre d'ajout</option><option value="margin_desc">Marge : la plus haute</option><option value="margin_asc">Marge : la plus basse</option><option value="qty_desc">Quantité : la plus grande</option><option value="qty_asc">Quantité : la plus petite</option><option value="old">Dernier mouvement : le plus ancien</option></select></div>
-      <div class="field"><label for="pFilter">Afficher</label><select id="pFilter"><option value="all">Tous</option><option value="needed">المطلوبة (تحت الحد الأدنى)</option><option value="out">Rupture (stock 0)</option><option value="nomargin">Sans marge définie</option><option value="noprice">Sans prix de vente</option><option value="kg">Au poids (kg)</option><option value="unit">À l'unité</option></select></div></div>
-    <div class="meta" id="pListCount" style="margin-bottom:6px"></div><div class="row" style="margin:0 0 8px"><button class="ghost small" id="pGenAll">Générer les codes manquants</button></div>
-    <div id="prodList"></div></div>
+  
 
   <div class="card">
     <h2>Transfert vrac → pots (par type de miel)</h2>
@@ -444,6 +446,7 @@ footer{color:var(--muted);font-size:.8rem;text-align:center;margin:18px 0 28px}
   <div class="card">
     <h2>الصندوق</h2>
     <div id="dgCashBox" class="label">—</div>
+
   </div>
   <div class="card">
     <h2>فترة حساب المتوسط</h2>
@@ -458,6 +461,13 @@ footer{color:var(--muted);font-size:.8rem;text-align:center;margin:18px 0 28px}
     <div class="row"><button id="dgAsk">استشر البرنامج</button><button class="ghost" id="dgRecW">سجل السحب</button></div>
     <div id="dgAdvice" style="margin-top:8px"></div>
     <div class="label" style="margin-top:6px">الاستشارة ما تبدل الصندوق. الصرف الفعلي يتسجل في Caisse أو Achats أو Clients. زر "سجل السحب" كيحسب السحب الشخصي للشهر فقط.</div>
+  </div>
+  <div class="card">
+    <h2>الاحتياطي (أهداف مخبية)</h2>
+    <div class="row" style="margin-top:0"><div class="field"><label for="dgGoal">الهدف</label><select id="dgGoal"><option value="الكراء">الكراء</option><option value="أخرى">أخرى</option></select><input type="text" id="dgGoalOther" placeholder="اسم الهدف" style="display:none;margin-top:6px"></div><div class="field"><label for="dgResAmt">المبلغ (دج)</label><input type="number" id="dgResAmt" min="0" step="1000"></div></div>
+    <div class="row"><button id="dgResAdd">أضف للاحتياطي</button><button class="ghost" id="dgResUse">صرف من الاحتياطي</button></div>
+    <div id="dgResList" style="margin-top:8px"></div>
+    <div class="label" style="margin-top:6px">كل إضافة تنقص الصندوق تلقائياً (تسجل كـ Ajustement في Caisse). كل صرف يرجع المبلغ للصندوق.</div>
   </div>
   <div class="card">
     <h2>توزيع المبيعات اليومي (بالأولوية)</h2>
@@ -671,7 +681,7 @@ function renderDash() {
 function renderProducts() {
   document.getElementById("prodList").innerHTML = productsForList().map(p => `
     <div class="item"><div><div class="name">${esc(p.name)}</div>
-    <div class="meta">Achat ${fmt(p.buy)} · Vente ${fmt(p.sell)} · Seuil ${num(p.min)} ${esc(p.unit)}</div><div class="meta ${sellStatus(p).cls}">${esc(sellStatus(p).txt)}</div></div>
+    <div class="meta"><strong>Prix de vente : ${fmt(p.sell)}</strong> · Reste : <strong>${num(p.stock)} ${esc(p.unit)}</strong> · Seuil ${num(p.min)}</div><div class="meta ${sellStatus(p).cls}">${esc(sellStatus(p).txt)}</div></div>
     <div style="text-align:right"><div class="qty">${num(p.stock)} ${esc(p.unit)}</div>
     <div class="actions"><button class="small ghost" data-edit="${p.id}">Modifier</button><button class="small danger" data-del="${p.id}">×</button></div></div></div>`
   ).join("") || `<div class="empty">Aucun produit</div>`;
@@ -692,7 +702,7 @@ function renderMoves() {
   }).join("") || `<div class="empty">Aucun mouvement</div>`;
 }
 
-function renderAll() { if (!D.receipts) D.receipts = []; if (!D.customers) D.customers = []; if (!D.wish) D.wish = []; if (!D.fixed) D.fixed = defaultFixed(); if (!D.supTargets) D.supTargets = {}; if (!D.cashAdj) D.cashAdj = []; if (!D.sales) D.sales = []; if (!D.expenses) D.expenses = []; if (!D.cash) D.cash = { date: today(), balance: 0 }; if (!D.diag) D.diag = { cash: 0, items: [] }; renderDash(); renderProducts(); renderMoves(); renderReceipts(); renderSales(); renderCash(); renderControl(); renderCustomers(); renderAnalysis(); renderPeaks(); renderWish(); renderFixed(); renderPlan(); renderCashAdj(); renderCart(); renderDiag(); renderSupLate(); renderInst(); save(); }
+function renderAll() { if (!D.receipts) D.receipts = []; if (!D.customers) D.customers = []; if (!D.wish) D.wish = []; if (!D.fixed) D.fixed = defaultFixed(); if (!D.supTargets) D.supTargets = {}; if (!D.cashAdj) D.cashAdj = []; if (!D.sales) D.sales = []; if (!D.expenses) D.expenses = []; if (!D.cash) D.cash = { date: today(), balance: 0 }; if (!D.diag) D.diag = { cash: 0, items: [] }; if (D.diag.hidden && !D.diag.goals) { D.diag.goals = { "الكراء": D.diag.hidden }; } renderDash(); renderProducts(); renderMoves(); renderReceipts(); renderSales(); renderCash(); renderControl(); renderCustomers(); renderAnalysis(); renderPeaks(); renderWish(); renderFixed(); renderPlan(); renderCashAdj(); renderCart(); renderDiag(); renderSupLate(); renderInst(); renderReserves(); save(); }
 
 document.querySelectorAll(".tab").forEach(t => t.addEventListener("click", () => {
   document.querySelectorAll(".tab").forEach(x => x.classList.remove("on"));
@@ -1834,7 +1844,7 @@ document.getElementById("pUseSug").addEventListener("click", () => {
   el.textContent = prev
     ? "Dernière ouverture : " + new Date(prev).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })
     : "Première ouverture sur cet appareil";
-  el.textContent += " · version 26/11/2026 (تغطية المصاريف أولاً)";
+  el.textContent += " · version 26/11/2026 (قائمة المنتجات أولاً)";
   try { localStorage.setItem("calorie-boost-lastopen", new Date().toISOString()); } catch (e) {}
 })();
 
@@ -2692,9 +2702,14 @@ function dgN(v) { return '<span dir="ltr">' + Math.round(v).toLocaleString("en-U
 let dgRun = false;
 function renderDiag() {
   if (!document.getElementById("dgTable")) return;
-  if (!D.diag) D.diag = { cash: 0, items: [] };
+  if (!D.diag) D.diag = { cash: 0, items: [] }; if (D.diag.hidden && !D.diag.goals) { D.diag.goals = { "الكراء": D.diag.hidden }; }
   if (!D.diag.items) D.diag.items = [];
   const cashNow = cashBalance().balance;
+  const rentTarget = 180000, rentDue = "2027-01-15";
+  const rentSaved = goalTotal("الكراء");
+  const daysLeftRent = Math.max(1, Math.round((new Date(rentDue) - new Date(today())) / 86400000));
+  const rentRemain = Math.max(0, rentTarget - rentSaved);
+  const rentLine = `احتياطي الكراء: ${dgN(rentSaved)} من ${dgN(rentTarget)} قبل 15 جانفي · الباقي ${dgN(rentRemain)} · يلزم كل يوم ${dgN(rentRemain / daysLeftRent)}`;
   document.getElementById("dgCashBox").innerHTML = "الصندوق (من تبويب Caisse): <strong>" + dgN(cashNow) + "</strong>";
 
   const items = [...D.diag.items].sort((a, b) => (a.due || "").localeCompare(b.due || ""));
@@ -2729,6 +2744,7 @@ function renderDiag() {
   const cashDays = A > 0 ? Math.floor(cash / A) : null;
   document.getElementById("dgCashBox").innerHTML =
     "الصندوق (من تبويب Caisse): <strong>" + dgN(cash) + "</strong><br>" +
+    rentLine + "<br>" +
     "الحد الأدنى (10 أيام من المصاريف): <strong>" + dgN(minCash) + "</strong><br>" +
     (cash < minCash
       ? '<span class="out">⚠ الصندوق تحت الحد الأدنى. خاصك تأجل جزء من السداد وتركز على تحصيل ديون الزبناء.</span>'
@@ -2875,6 +2891,37 @@ function dgMonthDraws() {
   const m = today().slice(0, 7);
   return ((D.diag && D.diag.withdrawals) || []).filter(w => (w.date || "").slice(0, 7) === m).reduce((a, w) => a + (Number(w.amount) || 0), 0);
 }
+function goalTotal(g) { return ((D.diag && D.diag.goals) || {})[g] || 0; }
+function dgLiquid() { return cashBalance().balance + goalTotal("الكراء"); }
+function renderReserves() {
+  const box = document.getElementById("dgResList");
+  if (!box) return;
+  const goals = (D.diag && D.diag.goals) || {};
+  const names = Object.keys(goals).filter(g => goals[g] > 0);
+  box.innerHTML = names.length ? names.map(g => `<div class="item" style="padding:6px 0"><div style="flex:1" class="name">${esc(g)}</div><div><strong>${dgN(goals[g])}</strong></div></div>`).join("")
+    : `<div class="empty">لا يوجد احتياطي بعد</div>`;
+}
+function goalName() {
+  const sel = document.getElementById("dgGoal").value;
+  return sel === "أخرى" ? document.getElementById("dgGoalOther").value.trim() : sel;
+}
+function moveToReserve(sign) {
+  // sign = +1: من الصندوق إلى الاحتياطي؛ sign = -1: من الاحتياطي إلى الصندوق
+  const g = goalName();
+  const amt = parseFloat(document.getElementById("dgResAmt").value);
+  if (!g) return alert("اكتب اسم الهدف.");
+  if (!(amt > 0)) return alert("اكتب المبلغ.");
+  if (!D.diag.goals) D.diag.goals = {};
+  if (sign < 0 && amt > goalTotal(g)) return alert("المبلغ أكبر من الاحتياطي المتاح لهذا الهدف (" + dgN(goalTotal(g)) + ").");
+  D.diag.goals[g] = goalTotal(g) + sign * amt;
+  if (!D.cashAdj) D.cashAdj = [];
+  D.cashAdj.push({ id: "r" + uid(), date: today(), amount: -sign * amt, note: (sign > 0 ? "احتياطي: " : "صرف من الاحتياطي: ") + g });
+  document.getElementById("dgResAmt").value = "";
+  renderAll();
+}
+document.getElementById("dgGoal").addEventListener("change", () => { document.getElementById("dgGoalOther").style.display = document.getElementById("dgGoal").value === "أخرى" ? "" : "none"; });
+document.getElementById("dgResAdd").addEventListener("click", () => moveToReserve(1));
+document.getElementById("dgResUse").addEventListener("click", () => moveToReserve(-1));
 function dgCapitalDay() {
   const from = document.getElementById("dgFrom").value || addDaysStr(today(), -29);
   const to = document.getElementById("dgTo").value || today();
@@ -2885,7 +2932,7 @@ function dgCapitalDay() {
   return Math.max(0, S - P); // تكلفة البضاعة المباعة نقداً / يوم
 }
 function dgAdvise(op, amount) {
-  const cash = cashBalance().balance;
+  const cash = dgLiquid();   // الصندوق + الاحتياطي المخبي (كلاهما يغطي المصاريف)
   const A = ((D.diag && D.diag.items) || []).reduce((a, it) => a + dgDaily(it), 0);
   const minCash = 10 * A;                       // الحد الأدنى المطلق: 10 أيام من المستحقات
   const expRes = 30 * A;                       // 1) تغطية المصاريف: احتياطي شهر كامل قبل أي شي
