@@ -139,6 +139,7 @@ footer{color:var(--muted);font-size:.8rem;text-align:center;margin:18px 0 28px}
   <button class="tab" data-tab="prod">Produits</button>
   <button class="tab" data-tab="buy">Achats</button>
   <button class="tab" data-tab="diag">Diagnostic</button>
+  <button class="tab" data-tab="liv">livraison</button>
   <button class="tab" data-tab="ana">Analyse</button>
   <button class="tab" data-tab="sync">Synchro</button>
   <button class="tab" data-tab="data">Sauvegarde</button>
@@ -474,6 +475,16 @@ footer{color:var(--muted);font-size:.8rem;text-align:center;margin:18px 0 28px}
     <div id="dgAlloc"></div>
   </div>
 </section>
+<section id="tab-liv" class="hidden">
+  <div class="card">
+    <h2>بيع بالتوصيل (دين على الزبون "توصيل")</h2>
+    <div class="row" style="margin-top:0"><div class="field"><label for="lvProd">المنتج</label><select id="lvProd"></select></div><div class="field"><label for="lvQty">الكمية</label><input type="number" id="lvQty" min="0" step="0.01"></div></div>
+    <div class="row"><div class="field"><label for="lvAmt">المبلغ (دج)</label><input type="number" id="lvAmt" min="0" step="10"></div><div class="field"><label for="lvDate">التاريخ</label><input type="date" id="lvDate"></div></div>
+    <div class="row"><button id="lvAdd">تسجيل البيع بالتوصيل</button></div>
+    <div class="label">المرحلة الأولى: البيع ينقص المخزون ويتسجل كدين على "توصيل". المرحلة الثانية: تأكيد القبض (يدخل الصندوق) أو رجوع البضاعة (يرجع للمخزون).</div>
+  </div>
+  <div class="card"><h2>الطلبات</h2><div id="lvList"></div></div>
+</section>
 <section id="tab-sync" class="hidden">
   <div class="card">
     <h2>Synchronisation Google Sheets</h2>
@@ -702,12 +713,12 @@ function renderMoves() {
   }).join("") || `<div class="empty">Aucun mouvement</div>`;
 }
 
-function renderAll() { if (!D.receipts) D.receipts = []; if (!D.customers) D.customers = []; if (!D.wish) D.wish = []; if (!D.fixed) D.fixed = defaultFixed(); if (!D.supTargets) D.supTargets = {}; if (!D.cashAdj) D.cashAdj = []; if (!D.sales) D.sales = []; if (!D.expenses) D.expenses = []; if (!D.cash) D.cash = { date: today(), balance: 0 }; if (!D.diag) D.diag = { cash: 0, items: [] }; if (D.diag.hidden && !D.diag.goals) { D.diag.goals = { "الكراء": D.diag.hidden }; } renderDash(); renderProducts(); renderMoves(); renderReceipts(); renderSales(); renderCash(); renderControl(); renderCustomers(); renderAnalysis(); renderPeaks(); renderWish(); renderFixed(); renderPlan(); renderCashAdj(); renderCart(); renderDiag(); renderSupLate(); renderInst(); renderReserves(); save(); }
+function renderAll() { if (!D.receipts) D.receipts = []; if (!D.customers) D.customers = []; if (!D.wish) D.wish = []; if (!D.fixed) D.fixed = defaultFixed(); if (!D.supTargets) D.supTargets = {}; if (!D.cashAdj) D.cashAdj = []; if (!D.sales) D.sales = []; if (!D.expenses) D.expenses = []; if (!D.cash) D.cash = { date: today(), balance: 0 }; if (!D.diag) D.diag = { cash: 0, items: [] }; if (D.diag.hidden && !D.diag.goals) { D.diag.goals = { "الكراء": D.diag.hidden }; } renderDash(); renderProducts(); renderMoves(); renderReceipts(); renderSales(); renderCash(); renderControl(); renderCustomers(); renderAnalysis(); renderPeaks(); renderWish(); renderFixed(); renderPlan(); renderCashAdj(); renderCart(); renderDiag(); renderSupLate(); renderInst(); renderReserves(); renderLiv(); save(); }
 
 document.querySelectorAll(".tab").forEach(t => t.addEventListener("click", () => {
   document.querySelectorAll(".tab").forEach(x => x.classList.remove("on"));
   t.classList.add("on");
-  ["dash", "prod", "buy", "cash", "cli", "ana", "diag", "sync", "data"].forEach(k => document.getElementById("tab-" + k).classList.toggle("hidden", k !== t.dataset.tab));
+  ["dash", "prod", "buy", "cash", "cli", "ana", "diag", "liv", "sync", "data"].forEach(k => document.getElementById("tab-" + k).classList.toggle("hidden", k !== t.dataset.tab));
 }));
 
 function resetProdForm() {
@@ -1844,7 +1855,7 @@ document.getElementById("pUseSug").addEventListener("click", () => {
   el.textContent = prev
     ? "Dernière ouverture : " + new Date(prev).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })
     : "Première ouverture sur cet appareil";
-  el.textContent += " · version 26/11/2026 (قائمة المنتجات أولاً)";
+  el.textContent += " · version 26/11/2026 (livraison)";
   try { localStorage.setItem("calorie-boost-lastopen", new Date().toISOString()); } catch (e) {}
 })();
 
@@ -2982,6 +2993,65 @@ document.getElementById("dgRecW").addEventListener("click", () => {
   document.getElementById("dgOpAmt").value = "";
   renderAll();
   document.getElementById("dgAdvice").innerHTML = `<div class="in">✔ تم تسجيل السحب. المجموع هاد الشهر: ${dgN(dgMonthDraws())} من ${dgN(DRAW_CAP)}.</div>`;
+});
+
+/* ===== livraison: بيع بالتوصيل على الزبون "توصيل" ===== */
+const LIV_NAME = "توصيل";
+function livList() { return (D.livraisons || []); }
+function renderLiv() {
+  const sel = document.getElementById("lvProd");
+  if (!sel) return;
+  if (!D.livraisons) D.livraisons = [];
+  if (!document.getElementById("lvDate").value) document.getElementById("lvDate").value = today();
+  const cur = sel.value;
+  sel.innerHTML = D.products.map(p => `<option value="${p.id}">${esc(p.name)} (reste ${num(p.stock)} ${esc(p.unit)})</option>`).join("");
+  if (cur) sel.value = cur;
+  const c = (D.customers || []).find(x => x.name === LIV_NAME);
+  const list = [...livList()].sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+  document.getElementById("lvList").innerHTML = list.length ? list.map(l => {
+    const pend = l.status === "pending";
+    const st = l.status === "paid" ? '<span class="in">مدفوع (دخل الصندوق)</span>' : l.status === "returned" ? '<span class="out">مرجوع (رجع للمخزون)</span>' : '<span class="out">في انتظار القبض</span>';
+    return `<div class="item" style="padding:8px 0"><div style="flex:1"><div class="name">${esc(l.name)} · ${num(l.qty)} ${esc(l.unit || "")}</div>
+      <div class="meta">${esc(l.date)} · ${fmt(l.amount)} · ${st}</div></div>
+      <div>${pend ? `<button class="small" data-lvok="${l.id}">تأكيد القبض</button> <button class="small danger" data-lvret="${l.id}">رجوع</button>` : ""}</div></div>`;
+  }).join("") : `<div class="empty">لا توجد طلبات توصيل</div>`;
+}
+document.getElementById("lvAdd").addEventListener("click", () => {
+  const p = D.products.find(x => x.id === document.getElementById("lvProd").value);
+  const qty = parseFloat(document.getElementById("lvQty").value);
+  const amount = parseFloat(document.getElementById("lvAmt").value);
+  const date = document.getElementById("lvDate").value || today();
+  if (!p) return alert("اختار المنتج.");
+  if (!(qty > 0)) return alert("اكتب الكمية.");
+  if (!(amount > 0)) return alert("اكتب المبلغ.");
+  if (qty > (p.stock || 0)) return alert("الكمية أكبر من المخزون المتاح (" + num(p.stock) + ").");
+  const c = findOrCreateCustomer(LIV_NAME);
+  const sid = "s" + uid();
+  // المرحلة الأولى: بيع على الدين، المخزون ينقص، والدين يتسجل على "توصيل"
+  p.stock = r2(p.stock - qty); touch(p);
+  D.sales.push({ id: sid, ts: Date.now(), date, productId: p.id, name: p.name, qty, unit: p.unit, unitPrice: r2(amount / qty), amount, discount: 0, profit: r2(amount - qty * (p.buy || 0)), credit: true, customerId: c.id, livraison: true });
+  c.entries.push({ id: "k" + uid(), date, amount, type: "sale", saleId: sid, desc: "توصيل: " + p.name });
+  D.livraisons.push({ id: "l" + uid(), saleId: sid, name: p.name, qty, unit: p.unit, amount, date, status: "pending" });
+  document.getElementById("lvQty").value = ""; document.getElementById("lvAmt").value = "";
+  renderAll();
+});
+document.getElementById("lvList").addEventListener("click", e => {
+  const ok = e.target.dataset.lvok, ret = e.target.dataset.lvret;
+  const id = ok || ret;
+  if (!id) return;
+  const l = livList().find(x => x.id === id);
+  if (!l || l.status !== "pending") return;
+  if (ok) {
+    // المرحلة الثانية (قبض): الثمن يدخل الصندوق عبر دفعة على الزبون "توصيل"
+    const c = findOrCreateCustomer(LIV_NAME);
+    c.entries.push({ id: "p" + uid(), date: today(), amount: l.amount, type: "payment", desc: "قبض توصيل: " + l.name });
+    l.status = "paid";
+  } else {
+    // المرحلة الثانية (رجوع): البيع يُلغى ويرجع المنتج للمخزون
+    undoSale(l.saleId);
+    l.status = "returned";
+  }
+  renderAll();
 });
 
 D = load();
