@@ -140,6 +140,7 @@ footer{color:var(--muted);font-size:.8rem;text-align:center;margin:18px 0 28px}
   <button class="tab" data-tab="buy">Achats</button>
   <button class="tab" data-tab="diag">Diagnostic</button>
   <button class="tab" data-tab="liv">livraison</button>
+  <button class="tab" data-tab="off">حاسبة العروض</button>
   <button class="tab" data-tab="ana">Analyse</button>
   <button class="tab" data-tab="sync">Synchro</button>
   <button class="tab" data-tab="data">Sauvegarde</button>
@@ -485,6 +486,43 @@ footer{color:var(--muted);font-size:.8rem;text-align:center;margin:18px 0 28px}
   </div>
   <div class="card"><h2>الطلبات</h2><div id="lvList"></div></div>
 </section>
+<section id="tab-off" class="hidden">
+  <div class="card">
+    <h2>أسعار الشراء (دج / كغ)</h2>
+    <div class="row" style="margin-top:0">
+      <div class="field"><label>سدر</label><input type="number" id="ofS" value="3500"></div>
+      <div class="field"><label>جرجير</label><input type="number" id="ofJ" value="1700"></div>
+      <div class="field"><label>شوكيات</label><input type="number" id="ofC" value="1700"></div>
+    </div>
+    <div class="row">
+      <div class="field"><label>مرار</label><input type="number" id="ofM" value="2700"></div>
+      <div class="field"><label>متعدد الأزهار</label><input type="number" id="ofP" value="2500"></div>
+    </div>
+    <div class="row">
+      <div class="field"><label>الهدر لكل برطمان (غ)</label><input type="number" id="ofW" value="15"></div>
+      <div class="field"><label>سعر البرطمان (دج)</label><input type="number" id="ofJar" value="45"></div>
+      <div class="field"><label>التغليف (دج)</label><input type="number" id="ofPack" value="45"></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>العرض</h2>
+    <div id="ofLines"></div>
+    <div class="row"><button id="ofAddLine">+ إضافة برطمان</button></div>
+    <div class="row">
+      <div class="field"><label>سعر العرض (دج)</label><input type="number" id="ofPrice" value="5000"></div>
+      <div class="field"><label>تكلفة الإعلان (دج، اختياري)</label><input type="number" id="ofAd" value="0"></div>
+      <div class="field"><label>التالف لكل برطمان (دج، اختياري)</label><input type="number" id="ofSpoil" value="0"></div>
+    </div>
+    <div class="row">
+      <div class="field"><label>هامش مستهدف (%)</label><input type="number" id="ofTarget" value="30"></div>
+    </div>
+  </div>
+  <div class="card"><h2>النتيجة</h2><div id="ofResult"></div>
+    <div class="row"><button id="ofCopy">نسخ ملخص للواتساب</button><button class="ghost" id="ofCsv">تصدير CSV</button><button id="ofSave">حفظ العرض</button></div>
+    <div id="ofMsg" class="label"></div>
+  </div>
+  <div class="card"><h2>العروض المحفوظة</h2><div id="ofSaved"></div></div>
+</section>
 <section id="tab-sync" class="hidden">
   <div class="card">
     <h2>Synchronisation Google Sheets</h2>
@@ -713,12 +751,12 @@ function renderMoves() {
   }).join("") || `<div class="empty">Aucun mouvement</div>`;
 }
 
-function renderAll() { if (!D.receipts) D.receipts = []; if (!D.customers) D.customers = []; if (!D.wish) D.wish = []; if (!D.fixed) D.fixed = defaultFixed(); if (!D.supTargets) D.supTargets = {}; if (!D.cashAdj) D.cashAdj = []; if (!D.sales) D.sales = []; if (!D.expenses) D.expenses = []; if (!D.cash) D.cash = { date: today(), balance: 0 }; if (!D.diag) D.diag = { cash: 0, items: [] }; if (D.diag.hidden && !D.diag.goals) { D.diag.goals = { "الكراء": D.diag.hidden }; } renderDash(); renderProducts(); renderMoves(); renderReceipts(); renderSales(); renderCash(); renderControl(); renderCustomers(); renderAnalysis(); renderPeaks(); renderWish(); renderFixed(); renderPlan(); renderCashAdj(); renderCart(); renderDiag(); renderSupLate(); renderInst(); renderReserves(); renderLiv(); save(); }
+function renderAll() { if (!D.receipts) D.receipts = []; if (!D.customers) D.customers = []; if (!D.wish) D.wish = []; if (!D.fixed) D.fixed = defaultFixed(); if (!D.supTargets) D.supTargets = {}; if (!D.cashAdj) D.cashAdj = []; if (!D.sales) D.sales = []; if (!D.expenses) D.expenses = []; if (!D.cash) D.cash = { date: today(), balance: 0 }; if (!D.diag) D.diag = { cash: 0, items: [] }; if (D.diag.hidden && !D.diag.goals) { D.diag.goals = { "الكراء": D.diag.hidden }; } renderDash(); renderProducts(); renderMoves(); renderReceipts(); renderSales(); renderCash(); renderControl(); renderCustomers(); renderAnalysis(); renderPeaks(); renderWish(); renderFixed(); renderPlan(); renderCashAdj(); renderCart(); renderDiag(); renderSupLate(); renderInst(); renderReserves(); renderLiv(); ofRenderLines(); ofRenderSaved(); save(); }
 
 document.querySelectorAll(".tab").forEach(t => t.addEventListener("click", () => {
   document.querySelectorAll(".tab").forEach(x => x.classList.remove("on"));
   t.classList.add("on");
-  ["dash", "prod", "buy", "cash", "cli", "ana", "diag", "liv", "sync", "data"].forEach(k => document.getElementById("tab-" + k).classList.toggle("hidden", k !== t.dataset.tab));
+  ["dash", "prod", "buy", "cash", "cli", "ana", "diag", "liv", "off", "sync", "data"].forEach(k => document.getElementById("tab-" + k).classList.toggle("hidden", k !== t.dataset.tab));
 }));
 
 function resetProdForm() {
@@ -971,7 +1009,28 @@ function cashBalance() {
   const custPay = (D.customers || []).reduce((a, c) => a + since(c.entries.filter(e => e.type === "payment"), e => e.amount), 0);
   const adj = (D.cashAdj || []).filter(x => x.date >= d0).reduce((a, x) => a + x.amount, 0);
   const loans = (D.customers || []).reduce((a, c) => a + since(c.entries.filter(e => e.type === "debt" && e.loanCash), e => e.amount), 0);
-  return { balance: D.cash.balance + sales - exp - pays + custPay + adj - loans, sales, exp, pays, adj, loans };
+  const credit = since(D.sales.filter(x => x.credit), x => x.amount);
+  return { balance: D.cash.balance + sales - exp - pays + custPay + adj - loans - credit, sales, exp, pays, adj, loans, credit };
+}
+
+/* ===== كل حركة مالية تمس الصندوق (+ أو −) في قائمة واحدة ===== */
+function cashMoves(day) {
+  const d0 = D.cash.date;
+  const ok = d => d === day && d >= d0;
+  const out = [];
+  D.sales.filter(s => !s.credit && ok(s.date)).forEach(s => out.push({ kind: "sale", sign: 1, amount: s.amount || 0, label: "بيع: " + s.name }));
+  D.sales.filter(s => s.credit && ok(s.date)).forEach(s => out.push({ kind: "credit", sign: -1, amount: s.amount || 0, label: "بيع بالدين: " + s.name }));
+  D.expenses.filter(e => ok(e.date)).forEach(e => out.push({ kind: "exp", sign: -1, amount: e.amount || 0, label: "مصروف: " + (e.label || "") }));
+  debtSuppliers().forEach(s => (s.payments || []).filter(p => ok(p.date)).forEach(p => out.push({ kind: "sup", sign: -1, amount: p.amount || 0, label: "خلاص مورد: " + s.name + (p.note ? " (" + p.note + ")" : "") })));
+  (D.customers || []).forEach(c => c.entries.filter(e => e.type === "payment" && ok(e.date)).forEach(e => out.push({ kind: "cust", sign: 1, amount: e.amount || 0, label: "دفع دين: " + c.name })));
+  (D.customers || []).forEach(c => c.entries.filter(e => e.type === "debt" && e.loanCash && ok(e.date)).forEach(e => out.push({ kind: "loan", sign: -1, amount: e.amount || 0, label: "سلفة لزبون: " + c.name })));
+  (D.cashAdj || []).filter(x => ok(x.date)).forEach(x => out.push({ kind: "adj", sign: x.amount >= 0 ? 1 : -1, amount: Math.abs(x.amount), label: "تعديل الصندوق: " + (x.note || "") }));
+  return out;
+}
+function cashMoveNet(list) { return list.reduce((a, m) => a + m.sign * m.amount, 0); }
+function moveRow(m) {
+  const plus = m.sign > 0;
+  return `<div class="item"><div style="flex:1"><div class="name">${plus ? "⬆" : "⬇"} ${esc(m.label)}</div><div class="meta">يدخل الصندوق تلقائياً</div></div><div class="qty ${plus ? "in" : "out"}">${plus ? "+" : "−"}${fmt(m.amount)}</div></div>`;
 }
 
 let sSel = null;
@@ -1217,8 +1276,8 @@ function renderSales() {
   const tot = dayList.reduce((a, s) => a + s.amount, 0);
   const dayProfit = dayList.reduce((a, s) => a + saleProfit(s), 0);
   // paiements de dettes clients de ce jour: ils entrent automatiquement dans la caisse
-  const dayPays = (D.customers || []).flatMap(c => c.entries.filter(e => e.type === "payment" && e.date === day).map(e => ({ name: c.name, amount: e.amount })));
-  const payTot = dayPays.reduce((a, p) => a + (Number(p.amount) || 0), 0);
+  const dayMoves = cashMoves(day).filter(m => m.kind !== "sale");
+  const payTot = cashMoveNet(dayMoves);
   document.getElementById("hTotal").textContent = fmt(tot);
   document.getElementById("hCount").textContent = dayList.length;
   document.getElementById("hProfit").textContent = fmt(dayProfit);
@@ -1227,11 +1286,8 @@ function renderSales() {
   const dayOriginal = dayList.reduce((a, s) => a + s.amount + saleDiscount(s), 0);
   const dayDisc = dayList.reduce((a, s) => a + saleDiscount(s), 0);
   const dayDiscPct = dayOriginal ? Math.round(dayDisc / dayOriginal * 100) : 0;
-  document.getElementById("hSub").textContent = (day === t ? "Aujourd'hui" : day) + " · prix original : " + fmt(dayOriginal) + " · remises : " + fmt(dayDisc) + " (" + dayDiscPct + " %) · paiements de dettes : " + fmt(payTot) + " · bénéfice total de toutes les ventes : " + fmt(allProfit);
-  document.getElementById("sList").innerHTML = dayPays.map(p => `
-    <div class="item"><div style="flex:1"><div class="name">💰 دفع دين: ${esc(p.name)}</div>
-    <div class="meta">${esc(day)} · دخل الصندوق تلقائياً</div></div>
-    <div class="qty in">+${fmt(p.amount)}</div></div>`).join("") + all.slice(0, 200).map(s => `
+  document.getElementById("hSub").textContent = (day === t ? "Aujourd'hui" : day) + " · prix original : " + fmt(dayOriginal) + " · remises : " + fmt(dayDisc) + " (" + dayDiscPct + " %) · حركة الصندوق (غير المبيعات) : " + (payTot >= 0 ? "+" : "−") + fmt(Math.abs(payTot)) + " · bénéfice total de toutes les ventes : " + fmt(allProfit);
+  document.getElementById("sList").innerHTML = dayMoves.map(moveRow).join("") + all.slice(0, 200).map(s => `
     <div class="item"><div style="flex:1"><div class="name">${esc(s.name)}</div>
     <div class="meta">${esc(s.date)} · stock −${s.qty < 1 ? s.qty.toFixed(3) : num(s.qty)} ${esc(s.unit)}${s.discount ? " · remise " + fmt(s.discount) : ""}${s.note ? " · " + esc(s.note) : ""}</div>
     <div class="meta">bénéfice : <span class="${saleProfit(s) >= 0 ? "in" : "out"}">${fmt(saleProfit(s))}</span></div>
@@ -1855,7 +1911,7 @@ document.getElementById("pUseSug").addEventListener("click", () => {
   el.textContent = prev
     ? "Dernière ouverture : " + new Date(prev).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })
     : "Première ouverture sur cet appareil";
-  el.textContent += " · version 26/11/2026 (livraison)";
+  el.textContent += " · version 26/11/2026 (الصندوق بالبيع بالدين)";
   try { localStorage.setItem("calorie-boost-lastopen", new Date().toISOString()); } catch (e) {}
 })();
 
@@ -3052,6 +3108,125 @@ document.getElementById("lvList").addEventListener("click", e => {
     l.status = "returned";
   }
   renderAll();
+});
+
+/* ===== حاسبة العروض (حساب فقط، لا يغير الصندوق ولا المخزون) ===== */
+const OF_TYPES = [["سدر","ofS"],["جرجير","ofJ"],["شوكيات","ofC"],["مرار","ofM"],["متعدد الأزهار","ofP"]];
+const OF_WEIGHTS = [125,250,500,1000];
+let ofLines = [{ type: "جرجير", w: 500, n: 1, single: "" }, { type: "مرار", w: 500, n: 1, single: "" }, { type: "شوكيات", w: 500, n: 1, single: "" }];
+function ofBuy(type) { const t = OF_TYPES.find(x => x[0] === type); return t ? parseFloat(document.getElementById(t[1]).value) : NaN; }
+function ofRenderLines() {
+  const box = document.getElementById("ofLines");
+  if (!box) return;
+  box.innerHTML = ofLines.map((l, i) => `
+    <div class="row" style="align-items:flex-end">
+      <div class="field"><label>النوع</label><select data-oft="${i}">${OF_TYPES.map(t => `<option ${t[0]===l.type?"selected":""}>${t[0]}</option>`).join("")}</select></div>
+      <div class="field"><label>الوزن</label><select data-ofw="${i}">${OF_WEIGHTS.map(w => `<option value="${w}" ${w==l.w?"selected":""}>${w} غ</option>`).join("")}</select></div>
+      <div class="field"><label>العدد</label><input type="number" min="1" data-ofn="${i}" value="${l.n}"></div>
+      <div class="field"><label>سعر منفرد (اختياري)</label><input type="number" data-ofs="${i}" value="${l.single}"></div>
+      <button class="small danger" data-ofdel="${i}">×</button>
+    </div>`).join("");
+}
+function ofCalc() {
+  const price = parseFloat(document.getElementById("ofPrice").value);
+  const ad = parseFloat(document.getElementById("ofAd").value) || 0;
+  const spoil = parseFloat(document.getElementById("ofSpoil").value) || 0;
+  const waste = parseFloat(document.getElementById("ofW").value) || 0;
+  const jar = parseFloat(document.getElementById("ofJar").value) || 0;
+  const pack = parseFloat(document.getElementById("ofPack").value) || 0;
+  const target = parseFloat(document.getElementById("ofTarget").value) || 0;
+  const warn = [];
+  const rows = [];
+  let total = 0, singles = 0, singleOk = true;
+  ofLines.forEach(l => {
+    const buy = ofBuy(l.type);
+    if (!(buy > 0)) { warn.push("سعر شراء " + l.type + " فارغ أو غير صالح."); return; }
+    const kg = (l.w + waste) / 1000;
+    const honey = kg * buy;
+    const unit = honey + jar + pack + spoil;
+    const sub = unit * l.n;
+    total += sub;
+    rows.push({ type: l.type, w: l.w, n: l.n, kg, honey, unit, sub });
+    const s = parseFloat(l.single);
+    if (s > 0) singles += s * l.n; else singleOk = false;
+  });
+  const out = document.getElementById("ofResult");
+  if (!rows.length) { out.innerHTML = '<div class="out">' + (warn[0] || "أضف برطمانات للعرض.") + '</div>'; return null; }
+  if (!(price > 0)) { out.innerHTML = '<div class="out">اكتب سعر العرض.</div>'; return null; }
+  const profit = price - total - ad;
+  const margin = profit / price * 100;
+  const breakeven = total + ad;
+  const target2 = breakeven / (1 - target / 100);
+  const save = singleOk && singles > 0 ? singles - price : null;
+  const r = n => Math.round(n);
+  const tbl = rows.map(x => `<tr><td>${x.type}</td><td>${x.w} غ × ${x.n}</td><td>${x.kg.toFixed(3)} كغ</td><td>${r(x.unit)}</td><td>${r(x.sub)}</td></tr>`).join("");
+  let alerts = "";
+  if (margin < 20) alerts += '<div class="out">⚠ الهامش أقل من 20 %.</div>';
+  if (price < breakeven) alerts += '<div class="out">⚠ سعر العرض أقل من سعر التعادل (الخسارة).</div>';
+  if (warn.length) alerts += warn.map(w => '<div class="out">⚠ ' + w + '</div>').join("");
+  out.innerHTML = `
+    <table style="width:100%;font-size:14px;border-collapse:collapse"><tr><th>النوع</th><th>الوزن</th><th>العسل المطلوب</th><th>تكلفة البرطمان</th><th>المجموع</th></tr>${tbl}</table>
+    <div style="margin-top:8px;line-height:2">
+      <div>التكلفة الكلية: <strong>${r(total + ad)}</strong> دج</div>
+      <div>سعر العرض: <strong>${r(price)}</strong> دج</div>
+      <div>الربح: <strong>${r(profit)}</strong> دج · الهامش: <strong>${margin.toFixed(1)} %</strong></div>
+      <div>سعر التعادل: <strong>${r(breakeven)}</strong> دج</div>
+      <div>السعر المقترح لهامش ${target} %: <strong>${r(target2)}</strong> دج</div>
+      ${save !== null ? `<div>توفير الزبون: <strong>${r(save)}</strong> دج (${r(save / singles * 100)} %)</div>` : `<div class="label">توفير الزبون: أدخل الأسعار المنفردة لحسابه.</div>`}
+    </div>${alerts}`;
+  return { total: r(total + ad), price: r(price), profit: r(profit), margin: margin.toFixed(1), breakeven: r(breakeven), target: r(target2), rows, text: ofText(price, rows) };
+}
+function ofText(price, rows) {
+  const items = rows.map(x => x.type + " " + x.w + " غ" + (x.n > 1 ? " × " + x.n : "")).join(" + ");
+  return "عرض CALORIE BOOST: " + items + " بسعر " + Math.round(price) + " دج. الطلب عبر واتساب 213781379506.";
+}
+function ofSavedList() { return (D.offers || []); }
+function ofRenderSaved() {
+  const box = document.getElementById("ofSaved");
+  if (!box) return;
+  const list = ofSavedList();
+  box.innerHTML = list.length ? list.map(o => `<div class="item" style="padding:6px 0"><div style="flex:1"><div class="name">${esc(o.name)}</div><div class="meta">${esc(o.date)} · سعر ${fmt(o.price)} · ربح ${fmt(o.profit)} · هامش ${o.margin} %</div></div><button class="small danger" data-ofrem="${o.id}">حذف</button></div>`).join("") : `<div class="empty">لا توجد عروض محفوظة</div>`;
+}
+document.getElementById("ofAddLine").addEventListener("click", () => { ofLines.push({ type: "سدر", w: 500, n: 1, single: "" }); ofRenderLines(); ofCalc(); });
+document.getElementById("ofLines").addEventListener("change", e => {
+  const d = e.target.dataset;
+  if (d.oft !== undefined) ofLines[+d.oft].type = e.target.value;
+  if (d.ofw !== undefined) ofLines[+d.ofw].w = +e.target.value;
+  if (d.ofn !== undefined) ofLines[+d.ofn].n = Math.max(1, parseInt(e.target.value, 10) || 1);
+  if (d.ofs !== undefined) ofLines[+d.ofs].single = e.target.value;
+  ofCalc();
+});
+document.getElementById("ofLines").addEventListener("click", e => {
+  const i = e.target.dataset.ofdel;
+  if (i === undefined) return;
+  ofLines.splice(+i, 1); ofRenderLines(); ofCalc();
+});
+["ofS","ofJ","ofC","ofM","ofP","ofW","ofJar","ofPack","ofPrice","ofAd","ofSpoil","ofTarget"].forEach(id => document.getElementById(id).addEventListener("input", ofCalc));
+document.getElementById("ofCopy").addEventListener("click", () => {
+  const r = ofCalc(); if (!r) return;
+  try { navigator.clipboard.writeText(r.text); document.getElementById("ofMsg").textContent = "تم النسخ."; } catch (e) { document.getElementById("ofMsg").textContent = r.text; }
+});
+document.getElementById("ofCsv").addEventListener("click", () => {
+  const r = ofCalc(); if (!r) return;
+  const lines = [["النوع","الوزن","العدد","الكيلو","تكلفة البرطمان","المجموع"]].concat(r.rows.map(x => [x.type, x.w, x.n, x.kg.toFixed(3), Math.round(x.unit), Math.round(x.sub)]));
+  lines.push(["التكلفة الكلية", "", "", "", "", r.total], ["سعر العرض", "", "", "", "", r.price], ["الربح", "", "", "", "", r.profit], ["الهامش %", "", "", "", "", r.margin]);
+  const csv = lines.map(l => l.join(";")).join("\n");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv" })); a.download = "offre.csv"; a.click();
+});
+document.getElementById("ofSave").addEventListener("click", () => {
+  const r = ofCalc(); if (!r) return;
+  const name = prompt("اسم العرض:", "عرض " + today());
+  if (!name) return;
+  if (!D.offers) D.offers = [];
+  D.offers.push({ id: "o" + uid(), name, date: today(), price: r.price, profit: r.profit, margin: r.margin, lines: ofLines.map(l => ({ ...l })), prices: { S: document.getElementById("ofS").value, J: document.getElementById("ofJ").value, C: document.getElementById("ofC").value, M: document.getElementById("ofM").value, P: document.getElementById("ofP").value } });
+  ofRenderSaved();
+  document.getElementById("ofMsg").textContent = "تم حفظ العرض.";
+});
+document.getElementById("ofSaved").addEventListener("click", e => {
+  const id = e.target.dataset.ofrem;
+  if (!id) return;
+  if (e.target.dataset.armed !== "1") { e.target.dataset.armed = "1"; e.target.textContent = "تأكيد؟"; return; }
+  D.offers = (D.offers || []).filter(o => o.id !== id); renderAll();
 });
 
 D = load();
