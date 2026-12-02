@@ -439,7 +439,7 @@ footer{color:var(--muted);font-size:.8rem;text-align:center;margin:18px 0 28px}
     <div class="row"><button id="dgInstSave">حفظ الأقساط</button></div>
     <div class="label">تغيير القسط أو اليوم هنا ما يبدلش الدين، غير للتخطيط.</div>
   </div>
-  <div class="card">
+  <div class="card" style="display:none">
     <h2>ديون الموردين (للتخطيط فقط)</h2>
     <div class="row" style="margin-top:0"><div class="field"><label for="dgSName">Fournisseur</label><input type="text" id="dgSName"></div><div class="field"><label for="dgSAmt">Montant dû (DA)</label><input type="number" id="dgSAmt" min="0" step="100"></div><div class="field"><label for="dgSDue">Date de paiement</label><input type="date" id="dgSDue"></div></div>
     <div class="row"><button id="dgSAdd">Ajouter</button></div>
@@ -598,6 +598,13 @@ footer{color:var(--muted);font-size:.8rem;text-align:center;margin:18px 0 28px}
 
 <!-- Liste fournisseurs -->
 <section id="dtab-sup" class="hidden">
+  <div class="card">
+    <h2>تسجيل خلاص لمورد</h2>
+    <div class="row" style="margin-top:0"><div class="field"><label for="spSup">المورد</label><select id="spSup"></select></div><div class="field"><label for="spAmt">المبلغ (دج)</label><input type="number" id="spAmt" min="0" step="100"></div></div>
+    <div class="row"><div class="field"><label for="spDate">التاريخ</label><input type="date" id="spDate"></div><div class="field"><label for="spNote">مرجع / ملاحظة</label><input type="text" id="spNote" placeholder="رقم الوصل أو الشراء"></div></div>
+    <div class="row"><button id="spSave">تسجيل الخلاص</button></div>
+    <div id="spDup" style="margin-top:6px"></div>
+  </div>
   <div id="supLate2" style="margin-bottom:8px"></div>
   <div id="supList"></div>
 </section>
@@ -641,8 +648,8 @@ footer{color:var(--muted);font-size:.8rem;text-align:center;margin:18px 0 28px}
       <div class="field"><label for="fTerms">Délai de paiement (jours)</label><input type="number" id="fTerms" min="0" value="30"></div>
     </div>
     <div class="row">
-      <div class="field"><label for="fPayDate">Date de paiement prévue</label><input type="date" id="fPayDate"></div>
-      <div class="field"><label for="fPayAmt">Montant prévu par paiement (DA)</label><input type="number" id="fPayAmt" min="0" step="100"></div>
+      <div class="field" style="display:none"><input type="date" id="fPayDate"></div>
+      <div class="field"><label for="fPayAmt">القسط الشهري (دج)</label><input type="number" id="fPayAmt" min="0" step="100"></div>
     </div>
     <div class="row">
       <div class="field"><label for="fDebt">Dette initiale (DA)</label><input type="number" id="fDebt" min="0" step="100" value="0"></div>
@@ -751,7 +758,7 @@ function renderMoves() {
   }).join("") || `<div class="empty">Aucun mouvement</div>`;
 }
 
-function renderAll() { if (!D.receipts) D.receipts = []; if (!D.customers) D.customers = []; if (!D.wish) D.wish = []; if (!D.fixed) D.fixed = defaultFixed(); if (!D.supTargets) D.supTargets = {}; if (!D.cashAdj) D.cashAdj = []; if (!D.sales) D.sales = []; if (!D.expenses) D.expenses = []; if (!D.cash) D.cash = { date: today(), balance: 0 }; if (!D.diag) D.diag = { cash: 0, items: [] }; if (D.diag.hidden && !D.diag.goals) { D.diag.goals = { "الكراء": D.diag.hidden }; } renderDash(); renderProducts(); renderMoves(); renderReceipts(); renderSales(); renderCash(); renderControl(); renderCustomers(); renderAnalysis(); renderPeaks(); renderWish(); renderFixed(); renderPlan(); renderCashAdj(); renderCart(); renderDiag(); renderSupLate(); renderInst(); renderReserves(); renderLiv(); ofRenderLines(); ofRenderSaved(); save(); }
+function renderAll() { if (!D.receipts) D.receipts = []; if (!D.customers) D.customers = []; if (!D.wish) D.wish = []; if (!D.fixed) D.fixed = defaultFixed(); if (!D.supTargets) D.supTargets = {}; if (!D.cashAdj) D.cashAdj = []; if (!D.sales) D.sales = []; if (!D.expenses) D.expenses = []; if (!D.cash) D.cash = { date: today(), balance: 0 }; if (!D.diag) D.diag = { cash: 0, items: [] }; if (D.diag.hidden && !D.diag.goals) { D.diag.goals = { "الكراء": D.diag.hidden }; } renderDash(); renderProducts(); renderMoves(); renderReceipts(); renderSales(); renderCash(); renderControl(); renderCustomers(); renderAnalysis(); renderPeaks(); renderWish(); renderFixed(); renderPlan(); renderCashAdj(); renderCart(); renderDiag(); renderSupLate(); renderInst(); renderReserves(); renderLiv(); ofRenderLines(); ofRenderSaved(); renderSupForm(); save(); }
 
 document.querySelectorAll(".tab").forEach(t => t.addEventListener("click", () => {
   document.querySelectorAll(".tab").forEach(x => x.classList.remove("on"));
@@ -1261,7 +1268,7 @@ function saleProfit(s) {
 }
 function fixedMonthTotal() {
   // المصدر الوحيد للمصاريف: مستحقات Diagnostic (شهرياً = اليومي × 30)
-  return ((D.diag && D.diag.items) || []).reduce((a, it) => a + dgDaily(it) * 30, 0);
+  return dgDuesList().reduce((a, it) => a + dgDaily(it) * 30, 0);
 }
 function otherExpensesBetween(a, b) {
   return D.expenses.filter(e => e.date >= a && e.date <= b && !String(e.label).startsWith("[fixe]")).reduce((x, e) => x + e.amount, 0);
@@ -1911,7 +1918,7 @@ document.getElementById("pUseSug").addEventListener("click", () => {
   el.textContent = prev
     ? "Dernière ouverture : " + new Date(prev).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })
     : "Première ouverture sur cet appareil";
-  el.textContent += " · version 26/11/2026 (الصندوق بالبيع بالدين)";
+  el.textContent += " · version 26/11/2026 (الموردون مرتب)";
   try { localStorage.setItem("calorie-boost-lastopen", new Date().toISOString()); } catch (e) {}
 })();
 
@@ -2756,12 +2763,21 @@ document.getElementById("pGenAll").addEventListener("click", () => {
 });
 
 /* ===== Diagnostic : المستحقات، الحساب اليومي، والتغطية من الربح أو رأس المال ===== */
+function dgDuesList() { return ((D.diag && D.diag.items) || []).filter(it => !String(it.name || "").startsWith("مورد: ")); }
 function dgLeft(it) { return Math.round((new Date(it.due) - new Date(today())) / 86400000); }
 function dgDaily(it) { if (it.kind === "rec") return (Number(it.amount) || 0) / ((Number(it.months) || 1) * 30); const left = dgLeft(it); return (Number(it.amount) || 0) / Math.max(1, left); }
+function supPaidThisMonth(s) {
+  const m = today().slice(0, 7);
+  return (s.payments || []).filter(p => (p.date || "").slice(0, 7) === m).reduce((a, p) => a + (Number(p.amount) || 0), 0);
+}
+function supIsLate(s) {
+  const day = new Date().getDate();
+  return Math.max(0, debtOwed(s)) > 0 && (Number(s.payAmt) || 0) > 0 && (Number(s.dueDay) || 0) > 0 && day > s.dueDay && supPaidThisMonth(s) < s.payAmt;
+}
 function renderSupLate() {
-  const late = debtList().filter(s => Math.max(0, debtOwed(s)) > 0 && s.payDate && s.payDate < today());
+  const late = debtList().filter(supIsLate);
   const html = late.length
-    ? `<div class="out" style="padding:8px;border:1px solid var(--border);border-radius:8px">⚠ سداد متأخر: ${late.map(s => esc(s.name) + " (" + fmt(Math.round(Math.max(0, debtOwed(s)))) + "، موعد " + esc(s.payDate) + ")").join(" · ")}</div>`
+    ? `<div class="out" style="padding:8px;border:1px solid var(--border);border-radius:8px">⚠ سداد متأخر: ${late.map(s => esc(s.name) + " (" + fmt(Math.round(Math.max(0, debtOwed(s)))) + "، قسط " + fmt(s.payAmt) + " يوم " + s.dueDay + ")").join(" · ")}</div>`
     : `<div class="in">✔ لا يوجد سداد متأخر</div>`;
   ["supLate", "supLate2"].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = html; });
 }
@@ -2897,7 +2913,7 @@ function renderAlloc() {
   const P = cashList.reduce((a, s) => a + saleProfit(s), 0) / n;       // ربح المبيعات النقدية / يوم
   const K = creditList.reduce((a, s) => a + (s.amount || 0), 0) / n;   // بيع بالدين / يوم (مستحقات)
   const C = Math.max(0, S - P);                                    // capital récupéré / jour
-  const A = (D.diag.items || []).reduce((a, it) => a + dgDaily(it), 0);   // dépenses / jour
+  const A = dgDuesList().reduce((a, it) => a + dgDaily(it), 0);   // dépenses / jour
   const T = debtList().filter(s => Math.max(0, debtOwed(s)) > 0).reduce((a, s) => a + (s.payAmt || 0), 0) / 30; // échéances / jour
 
   // 1) le bénéfice couvre les dépenses; le manque vient du capital
@@ -3000,7 +3016,7 @@ function dgCapitalDay() {
 }
 function dgAdvise(op, amount) {
   const cash = dgLiquid();   // الصندوق + الاحتياطي المخبي (كلاهما يغطي المصاريف)
-  const A = ((D.diag && D.diag.items) || []).reduce((a, it) => a + dgDaily(it), 0);
+  const A = dgDuesList().reduce((a, it) => a + dgDaily(it), 0);
   const minCash = 10 * A;                       // الحد الأدنى المطلق: 10 أيام من المستحقات
   const expRes = 30 * A;                       // 1) تغطية المصاريف: احتياطي شهر كامل قبل أي شي
   const needBuy = dgCapitalDay() * 7;          // 2) شراء الأسبوع القادم للحفاظ على المخزون
@@ -3227,6 +3243,37 @@ document.getElementById("ofSaved").addEventListener("click", e => {
   if (!id) return;
   if (e.target.dataset.armed !== "1") { e.target.dataset.armed = "1"; e.target.textContent = "تأكيد؟"; return; }
   D.offers = (D.offers || []).filter(o => o.id !== id); renderAll();
+});
+
+/* ===== الموردون: تسجيل خلاص ظاهر، وتنبيه تكرار الأسماء ===== */
+function supNorm(n) { return String(n || "").replace(/\(.*?\)/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/\s+/g, " ").trim().toLowerCase(); }
+function renderSupForm() {
+  const sel = document.getElementById("spSup");
+  if (!sel) return;
+  const cur = sel.value;
+  const list = debtList();
+  sel.innerHTML = list.map(s => `<option value="${s.id}">${esc(s.name)} (الدين ${fmt(Math.max(0, debtOwed(s)))})</option>`).join("");
+  if (cur) sel.value = cur;
+  if (!document.getElementById("spDate").value) document.getElementById("spDate").value = today();
+  const dups = [];
+  list.forEach((a, i) => list.forEach((b, j) => { if (j > i && supNorm(a.name) && supNorm(a.name) === supNorm(b.name)) dups.push(a.name + " / " + b.name); }));
+  document.getElementById("spDup").innerHTML = dups.length ? `<div class="out">⚠ أسماء مكررة محتملة: ${dups.map(esc).join(" · ")}. دمجهم قبل ما يتقسم الدين.</div>` : "";
+}
+document.getElementById("spSave").addEventListener("click", () => {
+  const id = document.getElementById("spSup").value;
+  const amount = parseFloat(document.getElementById("spAmt").value);
+  const date = document.getElementById("spDate").value || today();
+  const note = document.getElementById("spNote").value.trim();
+  const list = debtList();
+  const s = list.find(x => x.id === id);
+  if (!s) return alert("اختار المورد.");
+  if (!(amount > 0)) return alert("اكتب المبلغ.");
+  if (amount > Math.max(0, debtOwed(s)) + 0.5) return alert("المبلغ أكبر من الدين المتبقي لهذا المورد.");
+  if (!s.payments) s.payments = [];
+  s.payments.push({ id: "p" + uid(), date, amount, note: note || "خلاص مورد" });
+  try { localStorage.setItem(DEBT_KEY, JSON.stringify(list)); } catch (e) {}
+  document.getElementById("spAmt").value = ""; document.getElementById("spNote").value = "";
+  renderAll();
 });
 
 D = load();
