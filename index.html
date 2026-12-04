@@ -139,10 +139,10 @@ footer{color:var(--muted);font-size:.8rem;text-align:center;margin:18px 0 28px}
   <button class="tab" data-tab="prod">Produits</button>
   <button class="tab" data-tab="buy">Achats</button>
   <button class="tab" data-tab="diag">Diagnostic</button>
-  <button class="tab" data-tab="liv">livraison</button>
-  <button class="tab" data-tab="off">حاسبة العروض</button>
-  <button class="tab" data-tab="ana">Analyse</button>
-  <button class="tab" data-tab="sync">Synchro</button>
+  <button class="tab" style="display:none" data-tab="liv">livraison</button>
+  <button class="tab" style="display:none" data-tab="off">حاسبة العروض</button>
+  <button class="tab" style="display:none" data-tab="ana">Analyse</button>
+  <button class="tab" style="display:none" data-tab="sync">Synchro</button>
   <button class="tab" data-tab="data">Sauvegarde</button>
 </div>
 
@@ -565,7 +565,7 @@ footer{color:var(--muted);font-size:.8rem;text-align:center;margin:18px 0 28px}
 <div class="tabs">
   <button class="dtab on" data-tab="dash">Résumé</button>
   <button class="dtab" data-tab="sup">Fournisseurs</button>
-  <button class="dtab" data-tab="pay">Paiements mensuels</button>
+  <button class="dtab" style="display:none" data-tab="pay">Paiements mensuels</button>
 </div>
 
 <!-- Tableau de bord -->
@@ -1918,7 +1918,7 @@ document.getElementById("pUseSug").addEventListener("click", () => {
   el.textContent = prev
     ? "Dernière ouverture : " + new Date(prev).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })
     : "Première ouverture sur cet appareil";
-  el.textContent += " · version 26/11/2026 (الموردون مرتب)";
+  el.textContent += " · version 26/11/2026 (البرنامج الأساسي)";
   try { localStorage.setItem("calorie-boost-lastopen", new Date().toISOString()); } catch (e) {}
 })();
 
