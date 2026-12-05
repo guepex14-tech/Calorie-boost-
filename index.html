@@ -194,6 +194,15 @@ footer{color:var(--muted);font-size:.8rem;text-align:center;margin:18px 0 28px}
   </section>
 
 <section id="tab-prod" class="hidden">
+  <div class="card">
+    <h2>تالف أو هدية (يخرج من المخزون بدون مبيعات)</h2>
+    <div class="row" style="margin-top:0"><div class="field"><label for="lsProd">المنتج</label><select id="lsProd"></select></div><div class="field"><label for="lsQty">الكمية</label><input type="number" id="lsQty" min="0" step="0.01"></div></div>
+    <div class="row"><div class="field"><label for="lsType">النوع</label><select id="lsType"><option value="تالف">تالف</option><option value="هدية">هدية</option></select></div><div class="field"><label for="lsDate">التاريخ</label><input type="date" id="lsDate"></div></div>
+    <div class="row"><div class="field"><label for="lsNote">ملاحظة</label><input type="text" id="lsNote" placeholder="سبب التلف أو المناسبة"></div></div>
+    <div class="row"><button id="lsSave">تسجيل</button></div>
+    <div class="label">الحركة تنقص المخزون وتسجل تكلفتها، ولا تغير الصندوق.</div>
+    <div id="lsList" style="margin-top:8px"></div>
+  </div>
   <div class="card"><h2>Liste</h2><input type="text" id="pListSearch" placeholder="Chercher un produit (ex : سدر، زيت...)" autocomplete="off" style="width:100%;margin-bottom:8px"><div class="row" style="margin:0 0 8px"><div class="field"><label for="pSort">Trier par</label><select id="pSort"><option value="default">Ordre d'ajout</option><option value="margin_desc">Marge : la plus haute</option><option value="margin_asc">Marge : la plus basse</option><option value="qty_desc">Quantité : la plus grande</option><option value="qty_asc">Quantité : la plus petite</option><option value="old">Dernier mouvement : le plus ancien</option></select></div>
       <div class="field"><label for="pFilter">Afficher</label><select id="pFilter"><option value="all">Tous</option><option value="needed">المطلوبة (تحت الحد الأدنى)</option><option value="out">Rupture (stock 0)</option><option value="nomargin">Sans marge définie</option><option value="noprice">Sans prix de vente</option><option value="kg">Au poids (kg)</option><option value="unit">À l'unité</option></select></div></div>
     <div class="meta" id="pListCount" style="margin-bottom:6px"></div><div class="row" style="margin:0 0 8px"><button class="ghost small" id="pGenAll">Générer les codes manquants</button></div>
@@ -328,6 +337,15 @@ footer{color:var(--muted);font-size:.8rem;text-align:center;margin:18px 0 28px}
 </section>
 
 <section id="tab-cash" class="hidden">
+  <div class="card">
+    <h2>جرد الصندوق اليومي</h2>
+    <div class="row" style="margin-top:0"><div class="field"><label for="dcCount">المبلغ المعدود (دج)</label><input type="number" id="dcCount" min="0" step="100"></div><div class="field"><label for="dcDate">التاريخ</label><input type="date" id="dcDate"></div></div>
+    <div id="dcResult" style="margin-top:6px"></div>
+    <div class="row"><button id="dcCheck">احسب الفرق</button><button class="ghost" id="dcRecord">سجل الفرق في الصندوق</button></div>
+    <div class="label">الفرق يتسجل كتعديل بسبب "فرق جرد" ويبان في سجل الصندوق.</div>
+  </div>
+  <div class="card"><h2>تقرير السلامة</h2><div id="qReport"></div></div>
+  <div class="card"><h2>سجل التدقيق (آخر 30 حركة)</h2><div id="auditBox"></div></div>
   <div class="card">
     <h2>Caisse (liquidité)</h2>
     <div class="big" id="cBal">—</div>
@@ -758,7 +776,7 @@ function renderMoves() {
   }).join("") || `<div class="empty">Aucun mouvement</div>`;
 }
 
-function renderAll() { if (!D.receipts) D.receipts = []; if (!D.customers) D.customers = []; if (!D.wish) D.wish = []; if (!D.fixed) D.fixed = defaultFixed(); if (!D.supTargets) D.supTargets = {}; if (!D.cashAdj) D.cashAdj = []; if (!D.sales) D.sales = []; if (!D.expenses) D.expenses = []; if (!D.cash) D.cash = { date: today(), balance: 0 }; if (!D.diag) D.diag = { cash: 0, items: [] }; if (D.diag.hidden && !D.diag.goals) { D.diag.goals = { "الكراء": D.diag.hidden }; } renderDash(); renderProducts(); renderMoves(); renderReceipts(); renderSales(); renderCash(); renderControl(); renderCustomers(); renderAnalysis(); renderPeaks(); renderWish(); renderFixed(); renderPlan(); renderCashAdj(); renderCart(); renderDiag(); renderSupLate(); renderInst(); renderReserves(); renderLiv(); ofRenderLines(); ofRenderSaved(); renderSupForm(); save(); }
+function renderAll() { if (!D.receipts) D.receipts = []; if (!D.customers) D.customers = []; if (!D.wish) D.wish = []; if (!D.fixed) D.fixed = defaultFixed(); if (!D.supTargets) D.supTargets = {}; if (!D.cashAdj) D.cashAdj = []; if (!D.sales) D.sales = []; if (!D.expenses) D.expenses = []; if (!D.cash) D.cash = { date: today(), balance: 0 }; if (!D.diag) D.diag = { cash: 0, items: [] }; if (D.diag.hidden && !D.diag.goals) { D.diag.goals = { "الكراء": D.diag.hidden }; } renderDash(); renderProducts(); renderMoves(); renderReceipts(); renderSales(); renderCash(); renderControl(); renderCustomers(); renderAnalysis(); renderPeaks(); renderWish(); renderFixed(); renderPlan(); renderCashAdj(); renderCart(); renderDiag(); renderSupLate(); renderInst(); renderReserves(); renderLiv(); ofRenderLines(); ofRenderSaved(); renderSupForm(); renderLosses(); renderQuality(); save(); }
 
 document.querySelectorAll(".tab").forEach(t => t.addEventListener("click", () => {
   document.querySelectorAll(".tab").forEach(x => x.classList.remove("on"));
@@ -1918,7 +1936,7 @@ document.getElementById("pUseSug").addEventListener("click", () => {
   el.textContent = prev
     ? "Dernière ouverture : " + new Date(prev).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })
     : "Première ouverture sur cet appareil";
-  el.textContent += " · version 26/11/2026 (البرنامج الأساسي)";
+  el.textContent += " · version 26/11/2026 (دقة: جرد وتالف وسجل تدقيق)";
   try { localStorage.setItem("calorie-boost-lastopen", new Date().toISOString()); } catch (e) {}
 })();
 
@@ -2999,6 +3017,7 @@ function moveToReserve(sign) {
   D.diag.goals[g] = goalTotal(g) + sign * amt;
   if (!D.cashAdj) D.cashAdj = [];
   D.cashAdj.push({ id: "r" + uid(), date: today(), amount: -sign * amt, note: (sign > 0 ? "احتياطي: " : "صرف من الاحتياطي: ") + g });
+  auditLog(sign > 0 ? "احتياطي" : "صرف احتياطي", g + " " + Math.round(amt));
   document.getElementById("dgResAmt").value = "";
   renderAll();
 }
@@ -3118,10 +3137,12 @@ document.getElementById("lvList").addEventListener("click", e => {
     const c = findOrCreateCustomer(LIV_NAME);
     c.entries.push({ id: "p" + uid(), date: today(), amount: l.amount, type: "payment", desc: "قبض توصيل: " + l.name });
     l.status = "paid";
+    auditLog("قبض توصيل", l.name + " " + Math.round(l.amount));
   } else {
     // المرحلة الثانية (رجوع): البيع يُلغى ويرجع المنتج للمخزون
     undoSale(l.saleId);
     l.status = "returned";
+    auditLog("رجوع توصيل", l.name);
   }
   renderAll();
 });
@@ -3271,8 +3292,92 @@ document.getElementById("spSave").addEventListener("click", () => {
   if (amount > Math.max(0, debtOwed(s)) + 0.5) return alert("المبلغ أكبر من الدين المتبقي لهذا المورد.");
   if (!s.payments) s.payments = [];
   s.payments.push({ id: "p" + uid(), date, amount, note: note || "خلاص مورد" });
+  auditLog("خلاص مورد", s.name + " " + Math.round(amount) + (note ? " · " + note : ""));
   try { localStorage.setItem(DEBT_KEY, JSON.stringify(list)); } catch (e) {}
   document.getElementById("spAmt").value = ""; document.getElementById("spNote").value = "";
+  renderAll();
+});
+
+/* ===== الدقة: سجل التدقيق، جرد الصندوق، تقرير السلامة، التالف والهدايا ===== */
+function auditLog(action, detail) {
+  if (!D.audit) D.audit = [];
+  D.audit.push({ ts: Date.now(), date: today(), action, detail });
+}
+function dcResult() {
+  const counted = parseFloat(document.getElementById("dcCount").value);
+  const theo = cashBalance().balance;
+  if (isNaN(counted)) return null;
+  return { counted, theo, diff: counted - theo };
+}
+document.getElementById("dcCheck").addEventListener("click", () => {
+  const r = dcResult();
+  if (!r) return alert("اكتب المبلغ المعدود.");
+  document.getElementById("dcResult").innerHTML = `<div>النظري: <strong>${dgN(r.theo)}</strong> · المعدود: <strong>${dgN(r.counted)}</strong></div>
+    <div class="${Math.abs(r.diff) < 1 ? "in" : "out"}">الفرق: <strong>${r.diff >= 0 ? "+" : "−"}${dgN(Math.abs(r.diff))}</strong> ${Math.abs(r.diff) < 1 ? "✔ مطابق" : "⚠ يحتاج تفسير"}</div>`;
+});
+document.getElementById("dcRecord").addEventListener("click", () => {
+  const r = dcResult();
+  if (!r) return alert("اكتب المبلغ المعدود.");
+  const date = document.getElementById("dcDate").value || today();
+  if (Math.abs(r.diff) >= 1) {
+    if (!D.cashAdj) D.cashAdj = [];
+    D.cashAdj.push({ id: "c" + uid(), date, amount: r2(r.diff), note: "فرق جرد" });
+  }
+  auditLog("جرد الصندوق", "معدود " + Math.round(r.counted) + " · نظري " + Math.round(r.theo) + " · فرق " + Math.round(r.diff));
+  renderAll();
+});
+function renderQuality() {
+  const box = document.getElementById("qReport");
+  if (!box) return;
+  const issues = [];
+  debtList().forEach(s => { if (debtOwed(s) < -0.5) issues.push("مورد مدفوع أكثر من الدين: " + s.name); });
+  D.products.forEach(p => {
+    if ((p.stock || 0) < 0) issues.push("مخزون سالب: " + p.name);
+    if (!(p.sell > 0)) issues.push("سعر بيع صفر أو فارغ: " + p.name);
+    if (!(p.buy > 0)) issues.push("سعر شراء صفر أو فارغ: " + p.name);
+  });
+  D.sales.forEach((s, i) => {
+    if (!(s.amount > 0)) issues.push("بيعة بمبلغ صفر أو سالب: " + s.name + " " + s.date);
+    if (s.date > today()) issues.push("بيعة بتاريخ مستقبلي: " + s.name + " " + s.date);
+    const dup = D.sales.find((o, j) => j < i && o.productId === s.productId && o.date === s.date && o.amount === s.amount && Math.abs((o.ts || 0) - (s.ts || 0)) < 60000);
+    if (dup) issues.push("احتمال بيعة مكررة: " + s.name + " " + s.date + " " + s.amount);
+  });
+  // الصندوق: مجموع كل الحركات يساوي الرصيد
+  const dates = new Set([...D.sales.map(s => s.date), ...D.expenses.map(e => e.date), ...(D.cashAdj || []).map(x => x.date), ...debtSuppliers().flatMap(s => (s.payments || []).map(p => p.date)), ...(D.customers || []).flatMap(c => c.entries.map(e => e.date))]);
+  let net = 0; dates.forEach(d => { net += cashMoveNet(cashMoves(d)); });
+  const cashOk = Math.abs(net - (cashBalance().balance - D.cash.balance)) < 1;
+  box.innerHTML = `<div class="${cashOk ? "in" : "out"}">${cashOk ? "✔" : "⚠"} الصندوق: مجموع الحركات ${cashOk ? "يطابق" : "لا يطابق"} الرصيد</div>` +
+    (issues.length ? `<div class="out" style="margin-top:6px">⚠ ${issues.length} ملاحظة:</div><div style="line-height:1.8;font-size:14px">${issues.slice(0, 30).map(i => "• " + esc(i)).join("<br>")}</div>` : `<div class="in" style="margin-top:6px">✔ لا توجد مشاكل في البيانات</div>`);
+  const audit = [...(D.audit || [])].reverse().slice(0, 30);
+  document.getElementById("auditBox").innerHTML = audit.length ? audit.map(a => `<div style="padding:4px 0;border-bottom:1px solid var(--border);font-size:14px">${esc(a.date)} · ${esc(a.action)} — ${esc(a.detail)}</div>`).join("") : `<div class="empty">لا توجد حركات بعد</div>`;
+}
+
+// B. Produits: damaged goods and gifts (stock only, no cash effect)
+function lossesList() { return D.losses || []; }
+function renderLosses() {
+  const sel = document.getElementById("lsProd");
+  if (!sel) return;
+  const cur = sel.value;
+  sel.innerHTML = D.products.map(p => `<option value="${p.id}">${esc(p.name)} (reste ${num(p.stock)} ${esc(p.unit)})</option>`).join("");
+  if (cur) sel.value = cur;
+  if (!document.getElementById("lsDate").value) document.getElementById("lsDate").value = today();
+  const list = [...lossesList()].reverse().slice(0, 20);
+  document.getElementById("lsList").innerHTML = list.length ? list.map(l => `<div style="padding:4px 0;border-bottom:1px solid var(--border)">${esc(l.date)} · ${esc(l.type)} · ${esc(l.name)} ${num(l.qty)} ${esc(l.unit)} · تكلفة ${dgN(l.cost)}</div>`).join("") : `<div class="empty">لا توجد حركات تالف أو هدايا</div>`;
+}
+document.getElementById("lsSave").addEventListener("click", () => {
+  const p = D.products.find(x => x.id === document.getElementById("lsProd").value);
+  const qty = parseFloat(document.getElementById("lsQty").value);
+  const type = document.getElementById("lsType").value;
+  const date = document.getElementById("lsDate").value || today();
+  const note = document.getElementById("lsNote").value.trim();
+  if (!p) return alert("اختار المنتج.");
+  if (!(qty > 0)) return alert("اكتب الكمية.");
+  if (qty > (p.stock || 0)) return alert("الكمية أكبر من المخزون (" + num(p.stock) + ").");
+  p.stock = r2(p.stock - qty); touch(p);
+  if (!D.losses) D.losses = [];
+  D.losses.push({ id: "x" + uid(), date, productId: p.id, name: p.name, qty, unit: p.unit, type, note, cost: r2(qty * (p.buy || 0)) });
+  auditLog(type, p.name + " " + qty + " " + (p.unit || "") + (note ? " · " + note : ""));
+  document.getElementById("lsQty").value = ""; document.getElementById("lsNote").value = "";
   renderAll();
 });
 
